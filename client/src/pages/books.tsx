@@ -3,7 +3,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { queryClient, apiRequest, apiUrl } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -126,7 +126,7 @@ function BookCard({ book, onViewBarcode, onEditQuantity, onEditBook, onDeleteBoo
     formData.append('cover', file);
 
     try {
-      const response = await fetch(`/api/books/${book.id}/cover`, {
+      const response = await fetch(apiUrl(`/api/books/${book.id}/cover`), {
         method: 'POST',
         body: formData,
       });
@@ -361,7 +361,7 @@ export default function BooksPage() {
 
   const updateBookMutation = useMutation({
     mutationFn: async ({ bookId, data }: { bookId: string; data: EditBookForm }) => {
-      const response = await fetch(`/api/books/${bookId}`, {
+      const response = await fetch(apiUrl(`/api/books/${bookId}`), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...data, currentUser: user })
@@ -387,7 +387,7 @@ export default function BooksPage() {
 
   const deleteBookMutation = useMutation({
     mutationFn: async (bookId: string) => {
-      const response = await fetch(`/api/books/${bookId}`, {
+      const response = await fetch(apiUrl(`/api/books/${bookId}`), {
         method: 'DELETE',
         headers: { 
           'Content-Type': 'application/json',

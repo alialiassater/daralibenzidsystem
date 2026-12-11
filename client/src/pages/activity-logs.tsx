@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
+import { apiUrl } from "@/lib/queryClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -60,7 +61,7 @@ export default function ActivityLogsPage() {
   const { data: logs, isLoading: logsLoading } = useQuery<ActivityLog[]>({
     queryKey: ["/api/activity-logs"],
     queryFn: async () => {
-      const response = await fetch("/api/activity-logs", {
+      const response = await fetch(apiUrl("/api/activity-logs"), {
         headers: {
           "x-user-role": user?.role || "",
         },

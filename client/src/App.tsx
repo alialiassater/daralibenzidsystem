@@ -85,21 +85,17 @@ function AuthenticatedLayout() {
 }
 
 function AppContent() {
-  const { user, isLoading } = useAuth();
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-pulse text-muted-foreground">جاري التحميل...</div>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return <LoginPage />;
-  }
-
-  return <AuthenticatedLayout />;
+  return (
+    <div className="min-h-screen bg-background" dir="rtl">
+      <header className="flex items-center justify-between gap-4 px-4 py-3 border-b bg-card/50 backdrop-blur-sm sticky top-0 z-50">
+        <span className="font-bold text-sm sm:text-base">دار علي بن زيد للطباعة والنشر</span>
+        <ThemeToggle />
+      </header>
+      <main className="p-3 sm:p-4 md:p-6 max-w-6xl mx-auto">
+        <PricingCalculatorPage />
+      </main>
+    </div>
+  );
 }
 
 function App() {

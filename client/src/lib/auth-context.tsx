@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import type { User } from "@shared/schema";
+import { apiUrl } from "./queryClient";
 
 type UserRole = "admin" | "employee" | "supervisor";
 
@@ -49,7 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // تسجيل الخروج في سجل النشاط
     if (user) {
       try {
-        await fetch("/api/auth/logout", {
+        await fetch(apiUrl("/api/auth/logout"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({

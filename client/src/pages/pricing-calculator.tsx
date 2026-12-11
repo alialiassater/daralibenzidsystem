@@ -5,9 +5,6 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Calculator, Printer, Droplets, Banknote, FileText, Save, History, Loader2, Search, Trash2, Printer as PrintIcon } from "lucide-react";
-import { useAuth } from "@/lib/auth-context";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { ar } from "date-fns/locale";
@@ -30,10 +27,20 @@ const PAPER_SIZES = [
   { label: "A4", value: "A4", prices: { normal: 8, colored: 10 }, coverPrice: 210 },
 ];
 
+const STORAGE_KEY = "daralibenzid_saved_calculations";
+
+function loadSavedCalculations(): SavedCalculation[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function PricingCalculatorPage() {
-  const { user } = useAuth();
   const { toast } = useToast();
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = true;
 
   const [pageCount, setPageCount] = useState<number>(0);
   const [copies, setCopies] = useState<number>(0);
@@ -55,42 +62,34 @@ export default function PricingCalculatorPage() {
     finalTotal: 0,
   });
 
-  const { data: savedCalcs, isLoading: isLoadingCalcs } = useQuery<SavedCalculation[]>({
-    queryKey: ["/api/calculations"],
-  });
+  const [savedCalcs, setSavedCalcs] = useState<SavedCalculation[]>(() => loadSavedCalculations());
+  const isLoadingCalcs = false;
 
-  const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      await apiRequest("DELETE", `/api/calculations/${id}`, { currentUser: user }, { 
-        headers: { 'x-user-role': user?.role || "" } 
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/calculations"] });
+  const persistCalcs = (next: SavedCalculation[]) => {
+    setSavedCalcs(next);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  };
+
+  const deleteMutation = {
+    isPending: false,
+    mutate: (id: string) => {
+      persistCalcs(savedCalcs.filter((c) => c.id !== id));
       toast({ title: "تم حذف السجل بنجاح" });
     },
-    onError: (error: Error) => {
-      toast({ 
-        title: "خطأ في الحذف", 
-        description: error.message || "حدث خطأ غير متوقع", 
-        variant: "destructive" 
-      });
-    },
-  });
+  };
 
-  const saveMutation = useMutation({
-    mutationFn: async (data: any) => {
-      const res = await apiRequest("POST", "/api/calculations", data);
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/calculations"] });
+  const saveMutation = {
+    isPending: false,
+    mutate: (data: Omit<SavedCalculation, "id" | "createdAt">) => {
+      const newCalc: SavedCalculation = {
+        ...data,
+        id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(),
+        createdAt: new Date(),
+      };
+      persistCalcs([newCalc, ...savedCalcs]);
       toast({ title: "تم حفظ السعر بنجاح" });
     },
-    onError: () => {
-      toast({ title: "حدث خطأ أثناء حفظ السعر", variant: "destructive" });
-    },
-  });
+  };
 
   useEffect(() => {
     if (pageCount <= 0 || copies <= 0) {
@@ -99,6 +98,7 @@ export default function PricingCalculatorPage() {
         coverCost: 0,
         originalTotal: 0,
         discountAmount: 0,
+        increaseAmount: 0,
         finalTotal: 0,
       });
       return;
@@ -174,7 +174,7 @@ export default function PricingCalculatorPage() {
     }
 
     saveMutation.mutate({
-      userId: user?.id || "",
+      userId: "local",
       bookTitle: bookTitle.trim(),
       totalPrice: results.finalTotal.toString(),
       paperSize,
